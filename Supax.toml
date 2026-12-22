@@ -1,0 +1,14 @@
+[package]
+name = "bitset"
+version = "0.1.2"
+description = "A compact, resizable set of small integers"
+license = "MIT"
+repository = "https://github.com/supax0/bitset"
+
+[package.names]
+ar = "مجموعة_بتات"
+
+[dependencies]
+
+[lib]
+path = "src/bitset.sn"
