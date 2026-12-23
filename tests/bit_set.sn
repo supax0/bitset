@@ -1,0 +1,139 @@
+// bit_set against tests/tests.rs of the fixedbitset library at v0.5.7
+// (petgraph/fixedbitset): it_works, grow, count_ones, intersection and union.
+// The sizes are the ones of those tests: they cross the 64-bit words.
+import std.debug.assert;
+import bitset;
+
+@@test
+def insert_set_and_contains(): unit {
+    let size: int = 50;
+    let set: mutable bit_set = new_bit_set(size as uint);
+    assert(bit_set_length(&set) == 50);
+    assert(bit_set_is_empty(&set));
+    for i in 0..(size + 10) { assert(!bit_set_contains(&set, i as uint)); };
+    assert(bit_set_insert(&mutable set, 10));
+    assert(!bit_set_set(&mutable set, 11, false));
+    assert(!bit_set_set(&mutable set, 12, false));
+    assert(bit_set_set(&mutable set, 12, true));
+    assert(bit_set_set(&mutable set, 49, true));
+    for i in 0..size { assert(bit_set_contains(&set, i as uint) == (i == 10 || i == 12 || i == 49)); };
+    assert(bit_set_count(&set) == 3);
+    bit_set_clear(&mutable set);
+    assert(bit_set_is_empty(&set));
+    assert(bit_set_length(&set) == 50);
+    for i in 0..size { assert(!bit_set_contains(&set, i as uint)); };
+}
+
+@@test
+def the_result_says_whether_the_set_changed(): unit {
+    let set: mutable bit_set = new_bit_set(65);
+    // Both sides of a word boundary.
+    let places: vector uint = [0, 63, 64];
+    for p in &places {
+        assert(bit_set_insert(&mutable set, *p));
+        assert(!bit_set_insert(&mutable set, *p));
+    };
+    assert(bit_set_count(&set) == 3);
+    for p in &places {
+        assert(bit_set_remove(&mutable set, *p));
+        assert(!bit_set_remove(&mutable set, *p));
+        assert(!bit_set_contains(&set, *p));
+    };
+    assert(bit_set_is_empty(&set));
+}
+
+@@test
+def positions_past_the_end_are_refused(): unit {
+    let set: mutable bit_set = new_bit_set(65);
+    let places: vector uint = [65, 127, 128, 18446744073709551615];
+    for p in &places {
+        assert(!bit_set_contains(&set, *p));
+        assert(!bit_set_insert(&mutable set, *p));
+        assert(!bit_set_set(&mutable set, *p, true));
+        assert(!bit_set_remove(&mutable set, *p));
+    };
+    assert(bit_set_count(&set) == 0);
+    let none_at_all: mutable bit_set = new_bit_set(0);
+    assert(bit_set_length(&none_at_all) == 0);
+    assert(!bit_set_contains(&none_at_all, 0));
+    assert(!bit_set_insert(&mutable none_at_all, 0));
+}
+
+@@test
+def the_count_follows_every_change(): unit {
+    let set: mutable bit_set = new_bit_set(100);
+    let places: vector uint = [11, 12, 7, 35, 40, 77, 95, 50, 99];
+    let count: mutable uint = 0;
+    for p in &places {
+        assert(bit_set_set(&mutable set, *p, true));
+        count := count + 1;
+        assert(bit_set_count(&set) == count);
+    };
+    assert(count == 9);
+}
+
+@@test
+def growing_keeps_the_bits_and_adds_clear_ones(): unit {
+    let set: mutable bit_set = new_bit_set(48);
+    for i in 0..48 { bit_set_insert(&mutable set, i as uint); };
+    bit_set_resize(&mutable set, 72);
+    assert(bit_set_length(&set) == 72);
+    assert(bit_set_count(&set) == 48);
+    for j in 0..72 { assert(bit_set_contains(&set, j as uint) == (j < 48)); };
+    assert(bit_set_insert(&mutable set, 64));
+    assert(bit_set_contains(&set, 64));
+}
+
+@@test
+def shrinking_forgets_the_bits_cut_off(): unit {
+    let set: mutable bit_set = new_bit_set(200);
+    for i in 0..200 { bit_set_insert(&mutable set, i as uint); };
+    bit_set_resize(&mutable set, 70);
+    assert(bit_set_count(&set) == 70);
+    // Grown again, the bits that were cut off are clear.
+    bit_set_resize(&mutable set, 200);
+    assert(bit_set_count(&set) == 70);
+    for j in 0..200 { assert(bit_set_contains(&set, j as uint) == (j < 70)); };
+    bit_set_resize(&mutable set, 64);
+    assert(bit_set_count(&set) == 64);
+    bit_set_resize(&mutable set, 0);
+    assert(bit_set_is_empty(&set));
+    assert(bit_set_length(&set) == 0);
+}
+
+def range_set(size: int, start: int, end: int): bit_set {
+    let out: mutable bit_set = new_bit_set(size as uint);
+    for i in start..end { bit_set_insert(&mutable out, i as uint); };
+    return out;
+}
+
+@@test
+def an_intersection_keeps_the_common_bits(): unit {
+    let a: mutable bit_set = range_set(109, 0, 59);
+    let b: bit_set = range_set(109, 23, 109);
+    assert(bit_set_intersect_with(&mutable a, &b));
+    for i in 0..109 { assert(bit_set_contains(&a, i as uint) == (i >= 23 && i < 59)); };
+    assert(bit_set_count(&a) == 36);
+    assert(bit_set_count(&b) == 86);
+}
+
+@@test
+def a_union_keeps_the_bits_of_both(): unit {
+    let a: mutable bit_set = range_set(173, 139, 173);
+    let b: bit_set = range_set(173, 0, 107);
+    assert(bit_set_union_with(&mutable a, &b));
+    for i in 0..173 { assert(bit_set_contains(&a, i as uint) == (i < 107 || i >= 139)); };
+    assert(bit_set_count(&a) == 141);
+    assert(bit_set_count(&b) == 107);
+}
+
+@@test
+def sets_of_different_lengths_do_not_combine(): unit {
+    let a: mutable bit_set = range_set(100, 0, 10);
+    let b: bit_set = range_set(101, 5, 20);
+    assert(!bit_set_union_with(&mutable a, &b));
+    assert(!bit_set_intersect_with(&mutable a, &b));
+    // The refused operations changed nothing.
+    for i in 0..100 { assert(bit_set_contains(&a, i as uint) == (i < 10)); };
+    assert(bit_set_count(&a) == 10);
+}
