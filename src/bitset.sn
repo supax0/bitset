@@ -1,4 +1,4 @@
-استورد المكتبة.رياضيات.صحيح;
+استورد المكتبة.أعداد.أعداد_بلا_إشارة;
 
 // Dense dynamic bit set backed by machine-independent 64-bit words.
 عام بنية مجموعة_بتات {

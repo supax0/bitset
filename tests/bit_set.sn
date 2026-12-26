@@ -1,7 +1,7 @@
 // bit_set against tests/tests.rs of the fixedbitset library at v0.5.7
 // (petgraph/fixedbitset): it_works, grow, count_ones, intersection and union.
 // The sizes are the ones of those tests: they cross the 64-bit words.
-import std.debug.assert;
+import std.panicking;
 import bitset;
 
 @@test
